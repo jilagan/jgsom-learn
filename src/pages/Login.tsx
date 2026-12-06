@@ -48,7 +48,7 @@ export function Login() {
                 </Field>
                 <button className="btn" disabled={busy} style={{ width: '100%', justifyContent: 'center' }}>{busy ? 'Sending…' : 'Send sign-in code'}</button>
                 <p className="muted" style={{ fontSize: 13, marginTop: 14, marginBottom: 0 }}>
-                  Access is by invitation. Use the email address your program coordinator registered.
+                  Access is by invitation. Use the email address registered with the program office.
                 </p>
               </form>
             ) : (
@@ -121,33 +121,58 @@ export function NoAccess() {
 }
 
 export function Consent() {
-  const { me, refresh, signOut } = useSession()
+  const { me, refresh, signOut, isAdmin, isManager, staffRoles, enrolled, hasMfa } = useSession()
   const [busy, setBusy] = useState(false)
   const [name, setName] = useState(me?.full_name ?? '')
   const [title, setTitle] = useState(me?.job_title ?? '')
+  const staff = isAdmin || staffRoles.length > 0
   async function agree(e: React.FormEvent) {
     e.preventDefault()
     setBusy(true)
     await sb.from('lms_people').update({ consent_at: new Date().toISOString(), full_name: name.trim(), job_title: title.trim() || null }).eq('id', me!.id)
     await refresh()
   }
+  const roleLines = [
+    ...(isAdmin ? ['Platform administrator: all centers, programs, clients and people'] : []),
+    ...staffRoles.map((r) => `${r.role === 'manager' ? 'Manager' : 'Facilitator'}, ${r.center}`),
+    ...(enrolled ? [`Enrolled in ${enrolled} cohort${enrolled === 1 ? '' : 's'}`] : []),
+  ]
   return (
     <div className="center-box">
       <form className="panel" style={{ maxWidth: 620 }} onSubmit={agree}>
-        <div className="panel-h"><h2>Before you start</h2></div>
+        <div className="panel-h"><h2>{staff ? 'Staff access' : 'Before you start'}</h2></div>
         <div className="panel-b">
+          {staff && (
+            <>
+              <p>This account has staff access. It is not enrolled as a learner.</p>
+              <ul style={{ marginTop: 0 }}>{roleLines.map((l) => <li key={l}>{l}</li>)}</ul>
+            </>
+          )}
           <div className="row">
-            <Field label="Full name (as it should appear on certificates)"><input required value={name} onChange={(e) => setName(e.target.value)} /></Field>
+            <Field label={staff ? 'Full name' : 'Full name (as it should appear on certificates)'}><input required value={name} onChange={(e) => setName(e.target.value)} /></Field>
             <Field label="Position"><input value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
           </div>
-          <h3>Privacy notice</h3>
-          <div className="prose" style={{ fontSize: 14 }}>
-            <p>The John Gokongwei School of Management (JGSOM), Ateneo de Manila University, processes your name, work email, position, organization, course activity, submissions, discussion posts, attendance and grades to deliver this program, assess your work and issue certificates.</p>
-            <p>Your program facilitators and the program managers of the delivering center can see this information. Designated coordinators of your organization can see your enrollment, progress, attendance and grades for programs your organization sponsors. Other participants in your cohort can see your name, position and discussion posts.</p>
-            <p>Records are kept under the University's records retention policy. You may ask for access, correction or deletion by writing to the Ateneo University Data Protection Office at info.udpo@ateneo.edu.</p>
-          </div>
+          {staff ? (
+            <>
+              <h3>Handling learner data</h3>
+              <div className="prose" style={{ fontSize: 14 }}>
+                <p>You can see the names, emails, positions, submissions, discussion posts, attendance and grades of learners in the programs you {isManager ? 'manage or teach' : 'teach'}. Use them only to deliver and administer those programs, and do not copy them outside this platform except for reports the client has agreed to receive.</p>
+                <p>Data is processed under the Data Privacy Act of 2012. Report any incident to the Ateneo University Data Protection Office at alert.udpo@ateneo.edu.</p>
+                {!hasMfa && <p>Turn on two-step verification under Account after you continue.</p>}
+              </div>
+            </>
+          ) : (
+            <>
+              <h3>Privacy notice</h3>
+              <div className="prose" style={{ fontSize: 14 }}>
+                <p>The John Gokongwei School of Management (JGSOM), Ateneo de Manila University, processes your name, work email, position, organization, course activity, submissions, discussion posts, attendance and grades to deliver this program, assess your work and issue certificates.</p>
+                <p>Your program facilitators and the program managers of the delivering center can see this information. Designated coordinators of your organization can see your enrollment, progress, attendance and grades for programs your organization sponsors. Other participants in your cohort can see your name, position and discussion posts.</p>
+                <p>Records are kept under the University's records retention policy. You may ask for access, correction or deletion by writing to the Ateneo University Data Protection Office at info.udpo@ateneo.edu.</p>
+              </div>
+            </>
+          )}
           <div className="actions" style={{ marginTop: 14 }}>
-            <button className="btn" disabled={busy || !name.trim()}>I have read this notice and agree</button>
+            <button className="btn" disabled={busy || !name.trim()}>{staff ? 'Continue' : 'I have read this notice and agree'}</button>
             <button type="button" className="btn secondary" onClick={signOut}>Sign out</button>
           </div>
         </div>

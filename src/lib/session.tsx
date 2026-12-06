@@ -9,6 +9,8 @@ type Ctx = {
   loading: boolean
   isAdmin: boolean
   isManager: boolean
+  enrolled: number
+  staffRoles: { center: string; role: string }[]
   needsMfa: boolean
   hasMfa: boolean
   refresh: () => Promise<void>
@@ -25,6 +27,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true)
   const [isAdmin, setAdmin] = useState(false)
   const [isManager, setManager] = useState(false)
+  const [enrolled, setEnrolled] = useState(0)
+  const [staffRoles, setStaffRoles] = useState<{ center: string; role: string }[]>([])
   const [needsMfa, setNeedsMfa] = useState(false)
   const [hasMfa, setHasMfa] = useState(false)
   const lastActive = useRef(Date.now())
@@ -39,8 +43,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     if (pid) {
       const { data: p } = await sb.from('lms_people').select('id,email,full_name,job_title,org_id,is_admin,consent_at').eq('id', pid).single()
       setMe(p as Person)
-      const [a, m] = await Promise.all([sb.rpc('lms_is_admin'), sb.rpc('lms_is_any_manager')])
-      setAdmin(a.data === true); setManager(m.data === true)
+      const [a, m, e, st] = await Promise.all([
+        sb.rpc('lms_is_admin'), sb.rpc('lms_is_any_manager'),
+        sb.from('lms_enrollments').select('cohort_id', { count: 'exact', head: true }).eq('person_id', pid).neq('status', 'withdrawn'),
+        sb.from('lms_center_staff').select('role, lms_centers(name)').eq('person_id', pid),
+      ])
+      setAdmin(a.data === true); setManager(m.data === true); setEnrolled(e.count ?? 0)
+      setStaffRoles((st.data ?? []).map((r: any) => ({ center: r.lms_centers?.name ?? '', role: r.role })))
     } else { setMe(null); setAdmin(false); setManager(false) }
     setLoading(false)
   }, [])
@@ -66,7 +75,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, [session])
 
   const value: Ctx = {
-    session, me, loading, isAdmin, isManager, needsMfa, hasMfa,
+    session, me, loading, isAdmin, isManager, enrolled, staffRoles, needsMfa, hasMfa,
     refresh: async () => { const { data } = await sb.auth.getSession(); await load(data.session) },
     signOut: async () => { await sb.auth.signOut() },
   }

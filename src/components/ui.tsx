@@ -30,7 +30,7 @@ export const ErrorBox = ({ error }: { error?: string | null }) => (error ? <div 
 export const Empty = ({ children }: { children: React.ReactNode }) => <div className="empty">{children}</div>
 
 export function Shell({ children, brand, orgName }: { children: React.ReactNode; brand?: string | null; orgName?: string | null }) {
-  const { me, isManager, signOut } = useSession()
+  const { me, isManager, enrolled, signOut } = useSession()
   useEffect(() => {
     document.documentElement.style.setProperty('--brand', brand || '#003a70')
   }, [brand])
@@ -38,13 +38,13 @@ export function Shell({ children, brand, orgName }: { children: React.ReactNode;
     <>
       <header className="topbar">
         <div className="topbar-in">
-          <Link to="/" className="wordmark">
+          <Link to={isManager && !enrolled ? "/admin" : "/"} className="wordmark">
             <b>JGSOM Executive Learning</b>
             <span>{orgName || 'Ateneo de Manila University'}</span>
           </Link>
           <nav className="nav">
-            <NavLink to="/" end>My programs</NavLink>
             {isManager && <NavLink to="/admin">Administration</NavLink>}
+            {(!isManager || enrolled > 0) && <NavLink to="/" end>{isManager ? 'My cohorts' : 'My programs'}</NavLink>}
             <NavLink to="/account">Account</NavLink>
           </nav>
           {me && (

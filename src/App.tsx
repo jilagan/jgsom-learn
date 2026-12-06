@@ -12,7 +12,7 @@ import { AdminLayout, ProgramsAdmin, CohortsAdmin, PeopleAdmin, OrgsAdmin, Cente
 import { ProgramEditor } from './pages/admin/ProgramEditor'
 
 function Gate() {
-  const { session, me, loading, needsMfa, isManager } = useSession()
+  const { session, me, loading, needsMfa, isManager, enrolled } = useSession()
   const org = useAsync(async () => (me?.org_id ? await must(sb.from('lms_orgs').select('name,brand_color').eq('id', me.org_id).single()) : null), [me?.org_id])
   if (loading) return <Loading />
   if (!session) return <Login />
@@ -23,7 +23,7 @@ function Gate() {
   const plain = (el: React.ReactNode) => <Shell brand={o?.brand_color} orgName={o?.name}>{el}</Shell>
   return (
     <Routes>
-      <Route path="/" element={plain(<Home />)} />
+      <Route path="/" element={isManager && !enrolled ? <Navigate to="/admin" replace /> : plain(<Home />)} />
       <Route path="/account" element={plain(<Account />)} />
       <Route path="/c/:cid" element={<CohortLayout />}>
         <Route index element={<CourseTab />} />
