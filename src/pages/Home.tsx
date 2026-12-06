@@ -37,7 +37,9 @@ export function Home() {
         {isManager && <Link className="btn secondary" to="/admin">Administration</Link>}
       </div>
       <ErrorBox error={error} />
-      {!data?.length && <div className="panel"><Empty>You are not enrolled in an active program yet. Your coordinator will let you know when your cohort opens.</Empty></div>}
+      {!data?.length && <div className="panel"><Empty>{isManager
+        ? <>You are not enrolled in any cohort. Programs, cohorts and enrollment are under <Link to="/admin">Administration</Link>.</>
+        : 'You are not enrolled in an active program yet. Your coordinator will let you know when your cohort opens.'}</Empty></div>}
       {groups.learner.length > 0 && (
         <section className="stack" style={{ marginBottom: 28 }}>
           <h2>My programs</h2>
