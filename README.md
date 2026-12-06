@@ -4,7 +4,7 @@ Learning platform for JGSOM centers (BRC, BUILD and others) and their corporate 
 
 - Frontend: React + Vite, deployed to GitHub Pages by `.github/workflows/deploy.yml` on every push to `main`.
 - Backend: Supabase project `sdezvgwldlojltmbawil` (shared with the ITE Request Form app). All LMS tables are prefixed `lms_`.
-- Live: https://jilagan.github.io/jgsom-learn/
+- Live: https://jobenilagan.com/jgsom-learn/
 
 ## Model
 

@@ -4,7 +4,7 @@ import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 const CLIENT_ID = Deno.env.get('GMAIL_CLIENT_ID') ?? ''
 const CLIENT_SECRET = Deno.env.get('GMAIL_CLIENT_SECRET') ?? ''
 export const SENDER_NAME = 'JGSOM Executive Learning'
-export const APP_URL = Deno.env.get('LMS_APP_URL') ?? 'https://jilagan.github.io/jgsom-learn/'
+export const APP_URL = Deno.env.get('LMS_APP_URL') ?? 'https://jobenilagan.com/jgsom-learn/'
 
 let token: string | null = null
 let expiry = 0
@@ -63,7 +63,7 @@ ${bodyHtml}
   if (!res.ok) throw new Error(`Mail send failed (${res.status})`)
 }
 
-const ORIGINS = (Deno.env.get('LMS_ORIGINS') ?? 'https://jilagan.github.io,http://localhost:5173').split(',')
+const ORIGINS = (Deno.env.get('LMS_ORIGINS') ?? 'https://jobenilagan.com,https://jilagan.github.io,http://localhost:5173').split(',')
 export function cors(req: Request): Record<string, string> {
   const o = req.headers.get('origin') ?? ''
   return {
